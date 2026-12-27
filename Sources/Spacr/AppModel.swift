@@ -1,0 +1,365 @@
+import AppKit
+import SpacrKit
+import SwiftUI
+
+@MainActor @Observable
+final class AppModel {
+    enum Phase { case idle, scanning, done }
+
+    struct Removal { var finished: Int; var names: [String]; var isStopping = false }
+
+    struct Report: Identifiable {
+        let id = UUID()
+        var result: RemovalReport
+    }
+
+    var section: Section? = .cleanup
+    private(set) var disk: DiskSpace?
+    private(set) var hasFullDiskAccess = false
+    private(set) var removal: Removal?
+    var report: Report?
+
+    let cleanup: CleanupModel
+    let projects: ProjectsModel
+    let worktrees: WorktreesModel
+    let largeFiles: LargeFilesModel
+    let apps: AppsModel
+
+    let home: URL
+    private let remover: Remover
+    private var removalTask: Task<RemovalReport, Never>?
+
+    init() {
+        // Lets you try everything on a made-up home folder without touching real files.
+        let override = ProcessInfo.processInfo.environment["SPACR_HOME"].map { URL(filePath: $0) }
+        let home = override ?? FileManager.default.homeDirectoryForCurrentUser
+        let appFolders = override == nil
+            ? [URL(filePath: "/Applications"), home.appending(path: "Applications")]
+            : [home.appending(path: "Applications")]
+        let pathGuard = PathGuard(home: home, applicationFolders: appFolders)
+
+        self.home = home
+        if override == nil {
+            remover = Remover(pathGuard: pathGuard)
+        } else {
+            let trash = home.appending(path: ".Trash")
+            remover = Remover(
+                pathGuard: pathGuard,
+                trashFile: { url in
+                    try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+                    try FileManager.default.moveItem(
+                        at: url, to: trash.appending(path: "\(UUID().uuidString)-\(url.lastPathComponent)"))
+                })
+        }
+        cleanup = CleanupModel(home: home, appFolders: appFolders)
+        projects = ProjectsModel(home: home)
+        worktrees = WorktreesModel(home: home)
+        largeFiles = LargeFilesModel(home: home)
+        apps = AppsModel(home: home, appFolders: appFolders)
+        refreshStatus()
+    }
+
+    func refreshStatus() {
+        disk = DiskSpace.current(for: home)
+        // Only readable with Full Disk Access, and looking at it never triggers a prompt.
+        let probe = open(home.appending(path: "Library/Application Support/com.apple.TCC/TCC.db").plainPath, O_RDONLY)
+        hasFullDiskAccess = probe >= 0
+        if probe >= 0 { close(probe) }
+    }
+
+    func remove(_ items: [ReclaimableItem], mode: Remover.Mode) async {
+        guard removal == nil, !items.isEmpty else { return }
+        removal = Removal(finished: 0, names: items.map(\.name))
+        let remover = remover
+        let task = Task {
+            await remover.remove(items, mode: mode) { finished in
+                Task { @MainActor in self.removal?.finished = finished }
+            }
+        }
+        removalTask = task
+        let result = await task.value
+        removalTask = nil
+        removal = nil
+
+        let gone = result.removedIDs
+        withAnimation(.snappy) {
+            cleanup.forget(gone)
+            projects.forget(gone)
+            worktrees.forget(gone)
+            largeFiles.forget(gone)
+            apps.forget(gone)
+            refreshStatus()
+        }
+        report = Report(result: result)
+    }
+
+    /// Finishes the current item and leaves the rest alone.
+    func stopRemoval() {
+        removal?.isStopping = true
+        removalTask?.cancel()
+    }
+
+    func openFullDiskAccessSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+    }
+}
+
+@MainActor @Observable
+final class CleanupModel {
+    private(set) var phase = AppModel.Phase.idle
+    private(set) var groups: [CleanupGroup] = []
+    private(set) var progress: ScanProgress?
+    var selection: Set<String> = []
+
+    private let home: URL
+    private let appFolders: [URL]
+
+    init(home: URL, appFolders: [URL]) {
+        self.home = home
+        self.appFolders = appFolders
+    }
+
+    var selectedItems: [ReclaimableItem] { groups.flatMap(\.items).filter { selection.contains($0.id) } }
+
+    func scan() async {
+        guard phase != .scanning else { return }
+        phase = .scanning
+        progress = nil
+        let scanner = CleanupScanner(
+            home: home, applicationFolders: appFolders,
+            runningApps: Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)),
+            appName: { id in
+                NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.deletingPathExtension().lastPathComponent
+            })
+        let result = await scanner.scan { progress in
+            Task { @MainActor in
+                // Updates can arrive out of order.
+                if progress.finished > self.progress?.finished ?? -1 { self.progress = progress }
+            }
+        }
+        withAnimation(.snappy) {
+            groups = result
+            selection = Set(result.flatMap(\.items).filter { $0.advice == .safe }.map(\.id))
+            phase = .done
+        }
+    }
+
+    func forget(_ ids: Set<String>) {
+        selection.subtract(ids)
+        groups = groups.compactMap { group in
+            var group = group
+            group.items.removeAll { ids.contains($0.id) }
+            return group.items.isEmpty ? nil : group
+        }
+    }
+}
+
+@MainActor @Observable
+final class ProjectsModel {
+    private(set) var phase = AppModel.Phase.idle
+    private(set) var projects: [Project] = []
+    private(set) var folders: [URL]
+    var selection: Set<String> = []
+
+    private let home: URL
+    private var task: Task<[Project], Never>?
+    private static let storageKey = "projectFolders"
+
+    init(home: URL) {
+        self.home = home
+        let saved = UserDefaults.standard.stringArray(forKey: Self.storageKey)?.map { URL(filePath: $0) }
+        let inHome = saved?.filter { $0.plainPath.hasPrefix(home.plainPath + "/") }
+        folders = inHome.flatMap { $0.isEmpty ? nil : $0 } ?? ProjectScanner.defaultRoots(home: home)
+    }
+
+    var selectedItems: [ReclaimableItem] { projects.filter { selection.contains($0.id) }.flatMap(\.artifacts) }
+
+    func scan() async {
+        guard phase != .scanning else { return }
+        phase = .scanning
+        projects = []
+        selection = []
+        let folders = folders
+        let task = Task {
+            await ProjectScanner().scan(folders) { found in
+                Task { @MainActor in if self.phase == .scanning { self.projects = found } }
+            }
+        }
+        self.task = task
+        let result = await task.value
+        phase = .done
+        withAnimation(.snappy) { projects = result }
+    }
+
+    /// Keeps what was found so far.
+    func stop() { task?.cancel() }
+
+    func inactive(days: Int) -> [Project] {
+        let limit = Date.now.addingTimeInterval(-Double(days) * 86_400)
+        return projects.filter { $0.lastWorkedOn.map { $0 < limit } ?? false }
+    }
+
+    /// Returns false if the folder is outside the home folder, where Spacr never removes anything.
+    func add(_ folder: URL) -> Bool {
+        guard folder.plainPath.hasPrefix(home.plainPath + "/") else { return false }
+        if !folders.contains(where: { $0.plainPath == folder.plainPath }) { folders.append(folder) }
+        save()
+        return true
+    }
+
+    func removeFolder(_ folder: URL) {
+        folders.removeAll { $0 == folder }
+        save()
+    }
+
+    private func save() { UserDefaults.standard.set(folders.map(\.plainPath), forKey: Self.storageKey) }
+
+    func forget(_ ids: Set<String>) {
+        projects = projects.compactMap { project in
+            // A project can be a worktree that is gone as a whole.
+            if ids.contains(project.id) { return nil }
+            var project = project
+            project.artifacts.removeAll { ids.contains($0.id) }
+            return project.artifacts.isEmpty ? nil : project
+        }
+        selection.formIntersection(projects.map(\.id))
+    }
+}
+
+@MainActor @Observable
+final class WorktreesModel {
+    enum Phase { case idle, checking, measuring, done }
+
+    private(set) var phase = Phase.idle
+    /// Oldest first.
+    private(set) var worktrees: [Worktree] = []
+    private(set) var total = 0
+    var selection: Set<String> = []
+
+    private let scanner: WorktreeScanner
+    private var scanTask: Task<[Worktree], Never>?
+    private var measureTask: Task<Void, Never>?
+
+    init(home: URL) { scanner = WorktreeScanner(home: home) }
+
+    var removable: [Worktree] { worktrees.filter { $0.blocker == nil } }
+    var kept: [Worktree] { worktrees.filter { $0.blocker != nil } }
+    var selected: [Worktree] { worktrees.filter { selection.contains($0.id) } }
+
+    func unused(days: Int) -> [Worktree] {
+        let limit = Date.now.addingTimeInterval(-Double(days) * 86_400)
+        return removable.filter { $0.lastUsed.map { $0 < limit } ?? false }
+    }
+
+    func scan(_ folders: [URL]) async {
+        guard phase != .checking else { return }
+        await stopMeasuring()
+        phase = .checking
+        worktrees = []
+        total = 0
+        selection = []
+        let scanner = scanner
+        let task = Task {
+            await scanner.scan(folders) { checked, total in
+                Task { @MainActor in
+                    // Updates can arrive out of order.
+                    guard self.phase == .checking, checked.count >= self.worktrees.count else { return }
+                    self.worktrees = checked
+                    self.total = total
+                }
+            }
+        }
+        scanTask = task
+        let result = await task.value
+        worktrees = result
+        phase = .done
+        await measureMissing()
+    }
+
+    /// Keeps what was found so far.
+    func stop() {
+        scanTask?.cancel()
+        measureTask?.cancel()
+    }
+
+    /// Sizes take much longer than the checks, so they fill in while the list is already usable.
+    func measureMissing() async {
+        let missing = removable.filter { $0.size == nil }
+        guard phase == .done, !missing.isEmpty else { return }
+        phase = .measuring
+        let scanner = scanner
+        let task = Task {
+            await scanner.measure(missing) { id, size in
+                Task { @MainActor in
+                    guard let index = self.worktrees.firstIndex(where: { $0.id == id }) else { return }
+                    self.worktrees[index].size = size
+                }
+            }
+        }
+        measureTask = task
+        await task.value
+        if phase == .measuring { phase = .done }
+    }
+
+    func stopMeasuring() async {
+        measureTask?.cancel()
+        await measureTask?.value
+        measureTask = nil
+        if phase == .measuring { phase = .done }
+    }
+
+    func forget(_ ids: Set<String>) {
+        selection.subtract(ids)
+        worktrees.removeAll { ids.contains($0.id) }
+    }
+}
+
+@MainActor @Observable
+final class LargeFilesModel {
+    private(set) var phase = AppModel.Phase.idle
+    private(set) var files: [ReclaimableItem] = []
+    var selection: Set<String> = []
+
+    private let home: URL
+    init(home: URL) { self.home = home }
+
+    var selectedItems: [ReclaimableItem] { files.filter { selection.contains($0.id) } }
+
+    func scan() async {
+        guard phase != .scanning else { return }
+        phase = .scanning
+        selection = []
+        let result = await LargeFileScanner(home: home).scan()
+        withAnimation(.snappy) { files = result; phase = .done }
+    }
+
+    func forget(_ ids: Set<String>) {
+        selection.subtract(ids)
+        files.removeAll { ids.contains($0.id) }
+    }
+}
+
+@MainActor @Observable
+final class AppsModel {
+    private(set) var phase = AppModel.Phase.idle
+    private(set) var apps: [InstalledApp] = []
+
+    private let scanner: AppScanner
+    init(home: URL, appFolders: [URL]) { scanner = AppScanner(home: home, applicationFolders: appFolders) }
+
+    func scan() async {
+        guard phase != .scanning else { return }
+        phase = .scanning
+        // Removing Spacr with Spacr would pull the rug out from under the running app.
+        let result = await scanner.scan().filter { $0.bundleID != Bundle.main.bundleIdentifier }
+        withAnimation(.snappy) { apps = result; phase = .done }
+    }
+
+    func leftovers(of app: InstalledApp) async -> [ReclaimableItem] { await scanner.leftovers(of: app) }
+
+    func isRunning(_ app: InstalledApp) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty
+    }
+
+    func forget(_ ids: Set<String>) { apps.removeAll { ids.contains($0.id) } }
+}

@@ -1,0 +1,42 @@
+# Spacr
+
+A small Mac app that finds what is filling up your disk and clears it out.
+
+- **Clean Up**: app caches, developer caches, simulators, logs, old downloads, iPhone backups and the Trash
+- **Projects**: `node_modules`, `.next`, `target`, `.build` and other folders your tools can generate again
+- **Worktrees**: old Git worktrees, such as the ones coding agents leave behind
+- **Large Files**: files over 100 MB in your own folders
+- **Apps**: uninstalls apps together with the files they leave behind
+
+## Build
+
+Needs macOS 26 and Xcode 26 or later.
+
+```sh
+Scripts/build-app.sh            # builds build/Spacr.app
+Scripts/build-app.sh --install  # also copies it to /Applications
+swift test
+```
+
+The app is signed for your Mac only. macOS ties Full Disk Access to that signature, so you have to grant it again after each build. Set `SPACR_IDENTITY` to a signing identity to avoid that.
+
+## What Spacr will and won't remove
+
+- Only things that come back by themselves, or logs, are preselected. Caches of open apps are not.
+- Personal files (downloads, large files, backups, apps) only ever go to the Trash.
+- Every removal goes through `PathGuard`, which refuses anything outside your home folder and `/Applications`, whole top-level folders, and a list of protected places such as `.ssh`, keychains, Mail, iCloud Drive and photo libraries.
+- The pnpm store is protected because projects can link straight into it. Use `pnpm store prune`.
+- A worktree is only removed if nothing is lost with it. Spacr checks again right before removing, and keeps it if it has uncommitted changes, commits on no branch, another worktree or repository inside, a merge or rebase in progress, submodules, a lock, or a program running in it. Branches always stay. Files that Git ignores, such as `.env`, are listed first, because deleting the worktree deletes them too.
+- Sizes are what you get back. Data shared with other copies (hard links and APFS clones, as pnpm, bun and uv create) is left out.
+
+## Try it without risk
+
+Point Spacr at a made-up home folder. It then scans and removes only inside that folder:
+
+```sh
+open --env SPACR_HOME=/path/to/fake-home build/Spacr.app
+```
+
+## Code
+
+`Sources/SpacrKit` does the scanning, sizing and removal and has the tests. `Sources/Spacr` is the SwiftUI app.
