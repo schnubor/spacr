@@ -20,7 +20,7 @@ struct CleanupView: View {
             case .scanning:
                 scanning
             case .done where cleanup.groups.isEmpty:
-                ContentUnavailableView("Nothing to clean up", systemImage: "checkmark", description: Text("Try Projects or Large Files for more space."))
+                ContentUnavailableView("Nothing to clean up", systemImage: "checkmark", description: Text("Try \(model.sections.contains(.projects) ? "Projects or " : "")Large Files for more space."))
                     .frame(maxHeight: .infinity)
             case .done:
                 list

@@ -19,6 +19,13 @@ final class AppModel {
     private(set) var removal: Removal?
     var report: Report?
 
+    /// What was found on this Mac. Only ever grows, so sections don't come and go.
+    private var code: DeveloperCheck
+    private var isLookingForCode = false
+    private var alwaysShowsDeveloperSections: Bool
+    /// Nil when trying Spacr on a made-up home folder, which should not affect the real one.
+    private let defaults: UserDefaults?
+
     let cleanup: CleanupModel
     let projects: ProjectsModel
     let worktrees: WorktreesModel
@@ -40,6 +47,12 @@ final class AppModel {
         let pathGuard = PathGuard(home: home, applicationFolders: appFolders)
 
         self.home = home
+        let defaults = override == nil ? UserDefaults.standard : nil
+        self.defaults = defaults
+        code = DeveloperCheck(
+            hasProjects: defaults?.bool(forKey: "hasProjects") ?? false,
+            hasWorktrees: defaults?.bool(forKey: "hasWorktrees") ?? false)
+        alwaysShowsDeveloperSections = defaults?.bool(forKey: "showsDeveloperSections") ?? false
         if override == nil {
             remover = Remover(pathGuard: pathGuard)
         } else {
@@ -61,6 +74,48 @@ final class AppModel {
         growth = GrowthModel(home: home, outsideFolders: override == nil ? FolderScanner.commonOutsideFolders : [])
         refreshStatus()
     }
+
+    // MARK: - Sections
+
+    /// Projects and Worktrees mean nothing to people who don't write code, so they only show up once there is some.
+    var sections: [Section] {
+        Section.allCases.filter { section in
+            switch section {
+            case .projects: code.hasProjects || alwaysShowsDeveloperSections
+            case .worktrees: code.hasWorktrees || alwaysShowsDeveloperSections
+            default: true
+            }
+        }
+    }
+
+    var foundAllDeveloperSections: Bool { code.hasProjects && code.hasWorktrees }
+
+    var showsDeveloperSections: Bool {
+        get { alwaysShowsDeveloperSections || foundAllDeveloperSections }
+        set {
+            withAnimation(.snappy) {
+                alwaysShowsDeveloperSections = newValue
+                if let section, !sections.contains(section) { self.section = .cleanup }
+            }
+            defaults?.set(newValue, forKey: "showsDeveloperSections")
+        }
+    }
+
+    /// Only looks in code folders. Searching Documents or the Desktop would make macOS ask for permission.
+    func lookForCode() async {
+        guard !isLookingForCode, !foundAllDeveloperSections else { return }
+        isLookingForCode = true
+        defer { isLookingForCode = false }
+        let found = await DeveloperCheck.look(in: projects.folders)
+        withAnimation(.snappy) {
+            code.hasProjects = code.hasProjects || found.hasProjects
+            code.hasWorktrees = code.hasWorktrees || found.hasWorktrees
+        }
+        defaults?.set(code.hasProjects, forKey: "hasProjects")
+        defaults?.set(code.hasWorktrees, forKey: "hasWorktrees")
+    }
+
+    // MARK: - Disk and removal
 
     func refreshStatus() {
         disk = DiskSpace.current(for: home)

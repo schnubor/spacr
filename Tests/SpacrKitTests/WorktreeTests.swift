@@ -195,6 +195,19 @@ import Testing
     }
 
     /// A check that was stopped halfway must not count as "nothing found".
+    @Test func developerCheckFindsRepositoriesAndTheirWorktrees() async throws {
+        let repo = try await Repo()
+        let code = [repo.box.home.appending(path: "Code")]
+        #expect(await DeveloperCheck.look(in: code) == DeveloperCheck(hasProjects: true, hasWorktrees: false))
+        try await repo.add("elsewhere/fix", branch: "fix")
+        #expect(await DeveloperCheck.look(in: code) == DeveloperCheck(hasProjects: true, hasWorktrees: true))
+        // The worktree alone gives it away too, as in the folders of coding agents.
+        #expect(await DeveloperCheck.look(in: [repo.box.home.appending(path: "elsewhere")]).hasWorktrees)
+        // Git still lists a worktree that was deleted without telling it.
+        try FileManager.default.removeItem(at: repo.box.home.appending(path: "elsewhere/fix"))
+        #expect(await DeveloperCheck.look(in: code) == DeveloperCheck(hasProjects: true, hasWorktrees: false))
+    }
+
     @Test func stoppingNeverRemovesUncheckedWorktrees() async throws {
         let repo = try await Repo()
         try await repo.add("Code/fix", branch: "fix")

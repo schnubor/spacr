@@ -162,6 +162,17 @@ import Testing
         #expect(await ProjectScanner().scan([box.home.appending(path: "Code")]).isEmpty)
     }
 
+    @Test func developerCheckIgnoresFoldersWithoutCode() async throws {
+        let box = try Sandbox()
+        let projects = box.home.appending(path: "Projects")
+        #expect(await DeveloperCheck.look(in: [projects]) == DeveloperCheck())
+        try box.file("Projects/Logo/build/final.psd")
+        try box.file("Projects/a/b/c/d/e/package.json") // too deep for a quick look
+        #expect(await DeveloperCheck.look(in: [projects]) == DeveloperCheck())
+        try box.file("Projects/client/site/package.json")
+        #expect(await DeveloperCheck.look(in: [projects]) == DeveloperCheck(hasProjects: true))
+    }
+
     @Test func overlappingRootsAreScannedOnce() {
         let roots = ["/a/Code", "/a/Code/x", "/a/Codex", "/a/Code/"].map { URL(filePath: $0) }
         #expect(ProjectScanner.withoutNested(roots) == ["/a/Code", "/a/Codex"])

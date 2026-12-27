@@ -40,6 +40,9 @@ public struct ProjectScanner: Sendable {
         (".dart_tool", ["pubspec.yaml"]),
     ]
 
+    /// Files that only exist in code projects.
+    static let evidence = rules.reduce(into: Set<String>()) { $0.formUnion($1.evidence) }
+
     /// Folders where projects commonly live, including where coding agents keep their worktrees.
     private static let commonFolders = [
         "Code", "Developer", "Projects", "Development", "Dev", "Repos", "Repositories", "Source", "src",

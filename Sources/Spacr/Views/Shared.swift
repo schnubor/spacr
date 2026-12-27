@@ -252,7 +252,9 @@ private struct AddFolder: ViewModifier {
         content
             .fileImporter(isPresented: $isPresented, allowedContentTypes: [.folder]) { result in
                 guard case .success(let folder) = result else { return }
-                if model.projects.add(folder) { scan() } else { isOutsideHome = true }
+                guard model.projects.add(folder) else { return isOutsideHome = true }
+                scan()
+                Task { await model.lookForCode() }
             }
             .alert("That folder is outside your home folder", isPresented: $isOutsideHome) {} message: {
                 Text("To be safe, Spacr only removes things inside your home folder.")

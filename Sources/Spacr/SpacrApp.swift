@@ -16,10 +16,14 @@ struct SpacrApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
-                ForEach(Array(Section.allCases.enumerated()), id: \.element) { index, section in
+                ForEach(model.sections) { section in
                     Button(section.title) { model.section = section }
-                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+                        .keyboardShortcut(KeyEquivalent(section.shortcut))
                 }
+                Divider()
+                // Nothing to choose once both are there anyway.
+                Toggle("Show Developer Sections", isOn: $model.showsDeveloperSections)
+                    .disabled(model.foundAllDeveloperSections)
                 Divider()
             }
         }
@@ -42,6 +46,18 @@ enum Section: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Fixed, so it stays the same when other sections are hidden.
+    var shortcut: Character {
+        switch self {
+        case .cleanup: "1"
+        case .projects: "2"
+        case .worktrees: "3"
+        case .largeFiles: "4"
+        case .apps: "5"
+        case .growth: "6"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .cleanup: "sparkles"
@@ -60,7 +76,7 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            List(Section.allCases, selection: $model.section) { section in
+            List(model.sections, selection: $model.section) { section in
                 Label(section.title, systemImage: section.symbol).listItemTint(.monochrome)
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
@@ -79,6 +95,8 @@ struct ContentView: View {
         .overlay { if let removal = model.removal { RemovalOverlay(removal: removal) } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshStatus()
+            Task { await model.lookForCode() }
         }
+        .task { await model.lookForCode() }
     }
 }

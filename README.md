@@ -9,6 +9,8 @@ A small Mac app that finds what is filling up your disk and clears it out.
 - **Apps**: uninstalls apps together with the files they leave behind
 - **What Grew**: remembers how big your folders are at each scan and shows which ones grew since
 
+Projects and Worktrees only show up if Spacr finds code projects or worktrees in common code folders, such as `~/Code` and `~/Developer`. If your code is somewhere else, turn on **View → Show Developer Sections** and add your folder there.
+
 ## Build
 
 Needs macOS 26 and Xcode 26 or later.
