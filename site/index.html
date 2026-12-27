@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spacr: get your disk space back</title>
+  <meta name="description" content="A small Mac app that finds what is filling up your disk and clears it out.">
+  <meta property="og:title" content="Spacr: get your disk space back">
+  <meta property="og:description" content="A small Mac app that finds what is filling up your disk and clears it out.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#ececea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1b1c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="images/icon.png">
+  <link rel="apple-touch-icon" href="images/icon.png">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top wrap">
+    <a class="brand" href="#main"><img src="images/icon.png" width="44" height="44" alt="">Spacr</a>
+    <nav aria-label="Main">
+      <a class="wide-only" href="#safety">What it won’t do</a>
+      <a href="#get">Get Spacr</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <h1>Get your <br>space back.</h1>
+      <div class="intro">
+        <p>Spacr is a small Mac app that finds what is filling up your disk and clears it out. Nothing is removed until you say so.</p>
+        <a class="button" href="#get">Get Spacr</a>
+      </div>
+
+      <!-- An example disk. Orange slabs can be pulled out, dark ones stay. --gb sets the width. -->
+      <div class="disk" role="group" aria-label="Example disk. Orange blocks can be pulled out.">
+        <button class="slab" style="--gb:36" data-why="macOS stays. Spacr refuses anything outside your home folder and Applications."><b>macOS</b><span>36 GB</span></button>
+        <button class="slab out-ok" style="--gb:9" data-gb="9" aria-pressed="false"><b>App caches</b><span>9 GB</span></button>
+        <button class="slab" style="--gb:51" data-why="Photos stay. Spacr never touches photo libraries."><b>Photos</b><span>51 GB</span></button>
+        <button class="slab out-ok" style="--gb:21" data-gb="21" data-first aria-pressed="false"><b>node_modules</b><span>21 GB</span></button>
+        <button class="slab out-ok" style="--gb:14" data-gb="14" aria-pressed="false"><b>Xcode build data</b><span>14 GB</span></button>
+        <button class="slab" style="--gb:12" data-why="Mail stays. It is on Spacr’s list of protected places."><b>Mail</b><span>12 GB</span></button>
+        <button class="slab out-ok" style="--gb:17" data-gb="17" aria-pressed="false"><b>Old worktrees</b><span>17 GB</span></button>
+        <button class="slab" style="--gb:32" data-why="iCloud Drive stays. It is on Spacr’s list of protected places."><b>iCloud Drive</b><span>32 GB</span></button>
+        <button class="slab out-ok" style="--gb:18" data-gb="18" aria-pressed="false"><b>iPhone backup</b><span>18 GB</span></button>
+        <div class="free" style="--gb:35" aria-hidden="true"></div>
+      </div>
+      <div class="readout">
+        <p class="amount"><strong><span id="free">35</span> GB</strong> free of 245 GB</p>
+        <p id="note" role="status">An example disk. Pull out the orange blocks.</p>
+      </div>
+    </section>
+
+    <section class="wrap shot-section">
+      <div class="words">
+        <h2>See it first, then decide</h2>
+        <p>Clean Up looks through app caches, package downloads, build data, simulators, logs, old downloads, iPhone backups and the Trash. Open a group to pick single items.</p>
+        <p>Only things that come back by themselves, and logs, are selected for you.</p>
+      </div>
+      <picture>
+        <source srcset="images/cleanup-dark.webp" media="(prefers-color-scheme: dark)">
+        <img class="window" src="images/cleanup-light.webp" width="1960" height="1320" alt="The Clean Up screen: 35 GB free, 62 GB after cleaning, with a list of developer caches and their sizes.">
+      </picture>
+    </section>
+
+    <section class="wrap split">
+      <div class="words">
+        <h2>Old worktrees go, your work stays</h2>
+        <p>Coding agents leave a full checkout behind for every task. Spacr finds them and shows when you last used each one.</p>
+        <p>A worktree with uncommitted changes, commits on no branch or a program running in it is left alone. Branches always stay.</p>
+      </div>
+      <picture>
+        <source srcset="images/worktrees-dark.webp" media="(prefers-color-scheme: dark)">
+        <img class="window" src="images/worktrees-light.webp" width="1960" height="1320" loading="lazy" alt="The Worktrees screen: five unused worktrees selected, and others kept because they have uncommitted changes.">
+      </picture>
+    </section>
+
+    <section class="wrap split flip">
+      <div class="words">
+        <h2>Find out what grew</h2>
+        <p>Spacr remembers how big your folders are at each scan. Scan again when your disk fills up, and it names the folders behind it.</p>
+        <p>The snapshots hold folder names and sizes, and they stay on your Mac.</p>
+      </div>
+      <picture>
+        <source srcset="images/growth-dark.webp" media="(prefers-color-scheme: dark)">
+        <img class="window" src="images/growth-light.webp" width="1960" height="1320" loading="lazy" alt="The What Grew screen: 20 GB more on the disk within six days, with the folders that grew and shrank.">
+      </picture>
+    </section>
+
+    <section class="wrap more" aria-label="More in Spacr">
+      <div>
+        <h3>Projects</h3>
+        <p>Clears <code>node_modules</code>, <code>.next</code>, <code>target</code>, <code>.build</code> and other folders your tools can generate again.</p>
+      </div>
+      <div>
+        <h3>Large Files</h3>
+        <p>Lists files over 100 MB in your own folders, so you can see which ones you forgot about.</p>
+      </div>
+      <div>
+        <h3>Apps</h3>
+        <p>Uninstalls apps together with the files they would leave behind.</p>
+      </div>
+    </section>
+
+    <section class="safety" id="safety">
+      <div class="wrap">
+        <h2>What it won’t do</h2>
+        <ul>
+          <li><h3>Delete your personal files</h3><p>Downloads, large files, backups and apps only ever go to the Trash. You empty it when you are ready.</p></li>
+          <li><h3>Touch protected places</h3><p>SSH keys, keychains, Mail, iCloud Drive and photo libraries are off limits, and so is everything outside your home folder and Applications.</p></li>
+          <li><h3>Preselect caches of open apps</h3><p>They are listed but not selected, because an app that is running may still need them.</p></li>
+          <li><h3>Delete from the pnpm store</h3><p>Projects can link straight into it, so Spacr lets pnpm clean up its own store.</p></li>
+        </ul>
+        <p class="aside">The sizes you see are what you get back. Data shared with other copies is left out.</p>
+      </div>
+    </section>
+
+    <section class="get" id="get">
+      <div class="wrap">
+        <div>
+          <h2>Get Spacr</h2>
+          <p>Free, for macOS 26 or later. Drag it into Applications, and it keeps itself up to date from there.</p>
+          <a class="button dark" href="https://github.com/schnubor/spacr/releases/latest/download/Spacr.dmg">Download for Mac</a>
+          <p class="source">Or <a href="https://github.com/schnubor/spacr#build">build it yourself</a>.</p>
+        </div>
+        <div class="first-open">
+          <h3>Opening it the first time</h3>
+          <p>Spacr is not registered with Apple, so your Mac blocks it once.</p>
+          <ol>
+            <li>Open Spacr and close the warning.</li>
+            <li>Go to System Settings, then Privacy &amp; Security.</li>
+            <li>Scroll down to Spacr and click Open Anyway.</li>
+          </ol>
+          <p>To include the Trash and iPhone backups, also turn on Full Disk Access for Spacr there.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Spacr</p>
+    <a href="https://github.com/schnubor/spacr">GitHub</a>
+  </footer>
+</body>
+</html>
