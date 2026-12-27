@@ -32,19 +32,26 @@ public struct Remover: Sendable {
 
     public typealias TrashFile = @Sendable (URL) throws -> Void
     public typealias DeleteSimulator = @Sendable (String) async throws -> Void
+    public typealias PruneStore = @Sendable (URL) async throws -> Void
 
     private let pathGuard: PathGuard
     private let trashFile: TrashFile
     private let deleteSimulator: DeleteSimulator
+    private let deleteRuntime: DeleteSimulator
+    private let pruneStore: PruneStore
 
     public init(
         pathGuard: PathGuard,
         trashFile: @escaping TrashFile = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
-        deleteSimulator: @escaping DeleteSimulator = { try await Simulators.delete(udid: $0) }
+        deleteSimulator: @escaping DeleteSimulator = { try await Simulators.delete(udid: $0) },
+        deleteRuntime: @escaping DeleteSimulator = { try await Simulators.deleteRuntime(id: $0) },
+        pruneStore: @escaping PruneStore = { try await Pnpm.prune($0) }
     ) {
         self.pathGuard = pathGuard
         self.trashFile = trashFile
         self.deleteSimulator = deleteSimulator
+        self.deleteRuntime = deleteRuntime
+        self.pruneStore = pruneStore
     }
 
     /// Works through every item even if some fail, and reports exactly what happened to each.
@@ -82,6 +89,12 @@ public struct Remover: Sendable {
                     }
                 case .simulator(let udid):
                     try await deleteSimulator(udid)
+                    report.deleted.append(item)
+                case .simulatorRuntime(let id):
+                    try await deleteRuntime(id)
+                    report.deleted.append(item)
+                case .pnpmStore(let url):
+                    try await pruneStore(url)
                     report.deleted.append(item)
                 case .trash(let url):
                     try emptyTrash(url)

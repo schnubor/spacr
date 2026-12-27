@@ -49,7 +49,7 @@ public struct CleanupScanner: Sendable {
     public func scan(onProgress: @escaping @Sendable (ScanProgress) -> Void = { _ in }) async -> [CleanupGroup] {
         async let simulators = Simulators.items(home: home)
         let candidates: [(CleanupGroup.Kind, ReclaimableItem)] =
-            developerCaches().map { (.developer, $0) }
+            (developerCaches() + (await Pnpm.items(home: home))).map { (.developer, $0) }
             + appCaches().map { (.appCaches, $0) }
             + logs().map { (.logs, $0) }
             + downloads().map { (.downloads, $0) }
@@ -57,7 +57,7 @@ public struct CleanupScanner: Sendable {
             + trash().map { (.trash, $0) }
 
         let progress = Mutex(ScanProgress(finished: 0, total: candidates.count, bytesFound: 0))
-        let sizes = await DiskMeasure.measure(candidates.map { $0.1.url!.plainPath }) { _, size in
+        let sizes = await DiskMeasure.measure(candidates.map { $0.1.measuredURL!.plainPath }) { _, size in
             onProgress(progress.withLock {
                 $0.finished += 1
                 $0.bytesFound += size.reclaimable

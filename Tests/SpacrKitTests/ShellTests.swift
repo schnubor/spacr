@@ -21,6 +21,7 @@ import Testing
 
     @Test func reportsWhatTheToolSaid() async {
         await #expect { try await Shell.run("/bin/sh", ["-c", "echo nope >&2; exit 3"]) } throws: { $0.localizedDescription == "nope" }
+        await #expect { try await Shell.run("/bin/sh", ["-c", "echo nope; exit 3"]) } throws: { $0.localizedDescription == "nope" }
         await #expect(throws: (any Error).self) { try await Shell.run("/no/such/tool", []) }
     }
 }

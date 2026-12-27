@@ -164,11 +164,16 @@ struct ItemIcon: View {
     var size: CGFloat = 20
 
     var body: some View {
-        if case .simulator = item.target {
-            Image(systemName: "iphone").foregroundStyle(.secondary).frame(width: size)
-        } else {
-            Image(nsImage: image).resizable().frame(width: size, height: size)
+        switch item.target {
+        case .simulator: symbol("iphone")
+        case .simulatorRuntime: symbol("internaldrive")
+        case .pnpmStore: symbol("shippingbox")
+        default: Image(nsImage: image).resizable().frame(width: size, height: size)
         }
+    }
+
+    private func symbol(_ name: String) -> some View {
+        Image(systemName: name).foregroundStyle(.secondary).frame(width: size)
     }
 
     private var image: NSImage {

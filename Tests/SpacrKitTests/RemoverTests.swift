@@ -7,6 +7,7 @@ import Testing
     private final class Log: Sendable {
         let trashed = Mutex<[String]>([])
         let simulators = Mutex<[String]>([])
+        let tools = Mutex<[String]>([])
     }
 
     /// Records instead of touching the real Trash or real simulators.
@@ -17,7 +18,9 @@ import Testing
                 log.trashed.withLock { $0.append(url.lastPathComponent) }
                 try FileManager.default.removeItem(at: url)
             },
-            deleteSimulator: { udid in log.simulators.withLock { $0.append(udid) } })
+            deleteSimulator: { udid in log.simulators.withLock { $0.append(udid) } },
+            deleteRuntime: { id in log.tools.withLock { $0.append(id) } },
+            pruneStore: { url in log.tools.withLock { $0.append(url.lastPathComponent) } })
     }
 
     @Test func deletesCachesButTrashesPersonalFiles() async throws {
@@ -37,14 +40,30 @@ import Testing
         let items = [
             ReclaimableItem(target: .path(try box.file("Library/Caches/a.b.c")), name: "cache", advice: .safe),
             ReclaimableItem(target: .simulator(udid: "X"), name: "sim", advice: .safe),
+            ReclaimableItem(target: .simulatorRuntime(id: "R"), name: "runtime", advice: .safe),
+            ReclaimableItem(target: .pnpmStore(box.home), name: "store", advice: .safe),
             ReclaimableItem(target: .trash(box.home.appending(path: ".Trash")), name: "Trash", advice: .review),
         ]
         let report = await remover(box, log).remove(items, mode: .trash)
         #expect(report.deleted.isEmpty)
         #expect(report.trashed == [items[0]])
-        #expect(report.failures.count == 2)
+        #expect(report.failures.count == 4)
         #expect(log.simulators.withLock { $0 }.isEmpty)
+        #expect(log.tools.withLock { $0 }.isEmpty)
         #expect(box.exists(".Trash/keep"))
+    }
+
+    @Test func leavesRuntimesAndStoresToTheirTools() async throws {
+        let box = try Sandbox(), log = Log()
+        try box.file("Library/pnpm/store/v11/files/x")
+        let items = [
+            ReclaimableItem(target: .simulatorRuntime(id: "R"), name: "runtime", advice: .review),
+            ReclaimableItem(target: .pnpmStore(box.home.appending(path: "Library/pnpm/store/v11")), name: "store", advice: .review),
+        ]
+        let report = await remover(box, log).remove(items, mode: .delete)
+        #expect(report.deleted == items)
+        #expect(log.tools.withLock { $0 } == ["R", "v11"])
+        #expect(box.exists("Library/pnpm/store/v11/files/x"))
     }
 
     @Test func keepsGoingAfterAFailure() async throws {

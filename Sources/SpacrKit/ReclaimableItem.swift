@@ -6,6 +6,10 @@ public struct ReclaimableItem: Identifiable, Sendable, Hashable {
         case path(URL)
         /// Simulators are removed through `simctl`; deleting their folder confuses Xcode.
         case simulator(udid: String)
+        /// A system version that simulators run. Also removed through `simctl`.
+        case simulatorRuntime(id: String)
+        /// Cleaned by pnpm, because projects can link straight into it.
+        case pnpmStore(URL)
         /// A linked Git worktree. Removed through Git, so the repository forgets it too.
         case worktree(URL)
         /// Deletes the contents of the Trash.
@@ -50,22 +54,31 @@ public struct ReclaimableItem: Identifiable, Sendable, Hashable {
         switch target {
         case .path(let url), .worktree(let url): url.plainPath
         case .simulator(let udid): "simulator:" + udid
+        case .simulatorRuntime(let id): "runtime:" + id
+        case .pnpmStore(let url): "pnpm:" + url.plainPath
         case .trash(let url): "trash:" + url.plainPath
         }
     }
 
     public var url: URL? {
         switch target {
-        case .path(let url), .worktree(let url), .trash(let url): url
-        case .simulator: nil
+        case .path(let url), .worktree(let url), .trash(let url), .pnpmStore(let url): url
+        case .simulator, .simulatorRuntime: nil
         }
+    }
+
+    /// What to measure to know how much space comes back.
+    var measuredURL: URL? {
+        // pnpm also removes unused packages from "links", but only pnpm can tell which those are.
+        // So this is the least you get back.
+        if case .pnpmStore(let url) = target { url.appending(path: "files") } else { url }
     }
 
     /// Whether the item can go to the Trash instead of being deleted right away.
     public var canBeTrashed: Bool {
         switch target {
         case .path, .worktree: true
-        case .simulator, .trash: false
+        case .simulator, .simulatorRuntime, .pnpmStore, .trash: false
         }
     }
 }

@@ -49,7 +49,8 @@ final class AppModel {
                     try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
                     try FileManager.default.moveItem(
                         at: url, to: trash.appending(path: "\(UUID().uuidString)-\(url.lastPathComponent)"))
-                })
+                },
+                pruneStore: { try await Pnpm.prune($0, home: home) })
         }
         cleanup = CleanupModel(home: home, appFolders: appFolders)
         projects = ProjectsModel(home: home)

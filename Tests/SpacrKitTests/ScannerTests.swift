@@ -29,10 +29,20 @@ import Testing
         #expect(groups.first { $0.kind == .developer }?.items.map(\.name) == ["pip cache"])
     }
 
-    @Test func neverOffersThePnpmStore() async throws {
+    @Test func offersThePnpmStoreWithWhatIsNotShared() async throws {
         let box = try Sandbox()
-        try box.file("Library/pnpm/store/v11/files/x", megabytes: 3)
-        #expect(await CleanupScanner(home: box.home).scan().isEmpty)
+        try box.pnpm("Library/pnpm/pnpm", format: "v11")
+        try box.file("Library/pnpm/store/v11/files/00/unused", megabytes: 3)
+        try box.file("Library/pnpm/store/v11/links/dep/x", megabytes: 5)
+        let used = try box.file("Library/pnpm/store/v11/files/00/used", megabytes: 2)
+        let copy = try box.file("Code/app/node_modules/dep/x")
+        try FileManager.default.removeItem(at: copy)
+        #expect(clonefile(used.path, copy.path, 0) == 0)
+
+        let items = await CleanupScanner(home: box.home).scan().flatMap(\.items)
+        #expect(items.map(\.target) == [.pnpmStore(box.home.appending(path: "Library/pnpm/store/v11"))])
+        #expect(items.first?.size.reclaimable == 3 * MB)
+        #expect(items.first?.advice == .review)
     }
 
     @Test func downloadsAreInstallersOrOldAndNeverPreselected() async throws {
@@ -79,6 +89,35 @@ import Testing
         #expect(items.map(\.advice) == [.review, .review])
         #expect(items[0].detail == "iOS 27.0")
         #expect(items[0].date != nil)
+    }
+
+    @Test func offersRuntimesWithoutARunningSimulator() {
+        func runtime(_ id: String, _ version: String, deletable: Bool = true, state: String = "Ready") -> String {
+            """
+            "\(id)":{"identifier":"\(id)","runtimeIdentifier":"com.apple.CoreSimulator.SimRuntime.\(version)",
+            "build":"24A1","sizeBytes":8000000000,"state":"\(state)","deletable":\(deletable)}
+            """
+        }
+        let runtimes = "{" + [
+            runtime("idle", "iOS-26-5"), runtime("busy", "iOS-27-0"), runtime("unused", "xrOS-27-3"),
+            runtime("fixed", "tvOS-27-0", deletable: false), runtime("going", "watchOS-27-0", state: "Deleting"),
+        ].joined(separator: ",") + "}"
+        let devices = """
+        {"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[
+          {"udid":"A","name":"a","state":"Shutdown","isAvailable":true,"lastUsedAt":"2026-10-26T14:22:02Z"},
+          {"udid":"B","name":"b","state":"Shutdown","isAvailable":true,"lastUsedAt":"2026-12-03T10:25:42Z"}],
+        "com.apple.CoreSimulator.SimRuntime.iOS-27-0":[
+          {"udid":"C","name":"c","state":"Shutdown","isAvailable":true},
+          {"udid":"D","name":"d","state":"Booted","isAvailable":true}]}}
+        """
+        let items = Simulators.parseRuntimes(Data(runtimes.utf8), devices: Data(devices.utf8)).sorted { $0.name > $1.name }
+        #expect(items.map(\.target) == [.simulatorRuntime(id: "unused"), .simulatorRuntime(id: "idle")])
+        #expect(items.map(\.name) == ["visionOS 27.3 system version", "iOS 26.5 system version"])
+        #expect(items.map(\.advice) == [.review, .review])
+        #expect(items[1].date == (try? Date("2026-12-03T10:25:42Z", strategy: .iso8601)))
+        #expect(items[1].size.reclaimable == 8_000_000_000)
+        // Without the list of simulators nobody knows what is running.
+        #expect(Simulators.parseRuntimes(Data(runtimes.utf8), devices: Data()).isEmpty)
     }
 }
 

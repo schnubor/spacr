@@ -14,12 +14,13 @@ enum Shell {
 
     /// Runs a tool and returns its standard output.
     static func run(
-        _ executable: String, _ arguments: [String], environment: [String: String] = [:]
+        _ executable: String, _ arguments: [String], environment: [String: String] = [:], directory: URL? = nil
     ) async throws -> Data {
         let process = Process()
         process.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
         process.executableURL = URL(filePath: executable)
         process.arguments = arguments
+        process.currentDirectoryURL = directory
         let output = Pipe()
         let errors = Pipe()
         process.standardOutput = output
@@ -56,8 +57,11 @@ enum Shell {
                 if process.terminationStatus == 0 {
                     continuation.resume(returning: data.withLock { $0 })
                 } else {
-                    let text = String(decoding: message.withLock { $0 }, as: UTF8.self)
-                    continuation.resume(throwing: Failure(message: text.trimmingCharacters(in: .whitespacesAndNewlines)))
+                    // Some tools, pnpm among them, report errors on standard output.
+                    let texts = [message.withLock { $0 }, data.withLock { $0 }].map {
+                        String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
+                    continuation.resume(throwing: Failure(message: texts.first { !$0.isEmpty } ?? ""))
                 }
             }
         }

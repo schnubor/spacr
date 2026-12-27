@@ -190,6 +190,7 @@ private struct ConfirmSheet: View {
         let personal = items.filter(\.isPersonal)
         let deletable = items.filter { !$0.isPersonal }
         let onlyDelete = items.filter { !$0.canBeTrashed }
+        let targets = items.map(\.target)
         VStack(alignment: .leading, spacing: 18) {
             Text("Clean up \(items.totalReclaimable.bytes)?").font(.title2.bold())
             VStack(alignment: .leading, spacing: 10) {
@@ -199,17 +200,23 @@ private struct ConfirmSheet: View {
                 if !personal.isEmpty {
                     Label("\(personal.count.counted("personal file")), \(personal.totalReclaimable.bytes), will go to the Trash.", systemImage: "trash")
                 }
-                if onlyDelete.contains(where: { if case .simulator = $0.target { true } else { false } }) {
+                if targets.contains(where: { if case .simulator = $0 { true } else { false } }) {
                     Label("This includes simulators with their apps and data.", systemImage: "iphone")
                 }
-                if onlyDelete.contains(where: { if case .trash = $0.target { true } else { false } }) {
+                if targets.contains(where: { if case .simulatorRuntime = $0 { true } else { false } }) {
+                    Label("Simulators won't start without their system version. You can download it again in Xcode.", systemImage: "arrow.down.circle")
+                }
+                if targets.contains(where: { if case .pnpmStore = $0 { true } else { false } }) {
+                    Label("pnpm cleans its own store. Let running installs finish first.", systemImage: "shippingbox")
+                }
+                if targets.contains(where: { if case .trash = $0 { true } else { false } }) {
                     Label("This empties your Trash.", systemImage: "exclamationmark.triangle")
                 }
             }
             if deletable.count > onlyDelete.count {
                 Text(onlyDelete.isEmpty
                     ? "Not sure? Move everything to the Trash instead, and empty it once your apps have run fine for a few days."
-                    : "Not sure? Move things to the Trash instead. Simulators and the Trash itself are left alone then.")
+                    : "Not sure? Move things to the Trash instead. What can only be deleted is left alone then.")
                     .foregroundStyle(.secondary)
             }
             HStack {
@@ -256,7 +263,7 @@ extension CleanupGroup.Kind {
         switch self {
         case .appCaches: "Apps create these again when they need them"
         case .developer: "Package downloads and build data"
-        case .simulators: "iOS simulators with their apps and data"
+        case .simulators: "Simulators with their data, and the system versions they run"
         case .logs: "Records apps keep for troubleshooting"
         case .downloads: "Installers, and files older than 90 days"
         case .backups: "Local device backups"
