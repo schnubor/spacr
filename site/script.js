@@ -43,3 +43,17 @@ const demo = setTimeout(() => {
   document.querySelector("[data-first]").ariaPressed = "true";
   update();
 }, 700);
+
+const copy = document.querySelector("#copy");
+if (navigator.clipboard) {
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.querySelector("#command").textContent);
+      copy.textContent = "Copied";
+    } catch {
+      copy.textContent = "Couldn’t copy";
+    }
+    setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+  });
+}

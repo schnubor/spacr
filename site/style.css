@@ -149,7 +149,7 @@ h1 br { display: none; }
 .safety .aside { margin-top: 3.5rem; max-width: 36rem; }
 
 .get { background: var(--orange); color: var(--on-orange); padding-block: clamp(4.5rem, 9vw, 7.5rem); }
-.get .wrap { display: grid; grid-template-columns: 5fr 7fr; gap: 3rem clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.get .wrap { display: grid; grid-template-columns: 5fr minmax(0, 7fr); gap: 3rem clamp(2rem, 5vw, 4.5rem); align-items: center; }
 .get p { margin-top: 1rem; }
 .get .button { margin-top: 1.75rem; }
 .get :focus-visible { outline-color: #262627; }
@@ -157,6 +157,14 @@ h1 br { display: none; }
 .first-open { padding: clamp(1.5rem, 3vw, 2.25rem); border-radius: 1rem; background: #262627; color: #f4f4f2; }
 .first-open ol { margin: 1rem 0 0; padding-left: 1.4em; }
 .first-open li + li { margin-top: .4rem; }
+.first-open h3 + p { margin-top: .5rem; }
+.first-open p + h3 { margin-top: 2rem; }
+.command { display: flex; align-items: center; margin-top: 1rem; border-radius: .75rem; background: #1b1b1c; }
+.command pre { flex: 1; min-width: 0; overflow-x: auto; padding: 1rem 1.25rem; border-radius: .75rem; }
+.command button { padding: 1rem 1.25rem; border: 0; background: none; color: inherit; font: 600 1rem/1 Archivo, sans-serif; cursor: pointer; }
+.command button[hidden] { display: none; }
+.command button:hover { text-decoration: underline; text-underline-offset: .2em; }
+.first-open :focus-visible { outline-color: var(--orange); outline-offset: -3px; }
 
 footer { display: flex; justify-content: space-between; padding-block: 2rem; font-size: 1rem; color: var(--soft); }
 

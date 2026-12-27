@@ -2,7 +2,8 @@
 #
 # Spacr has no Apple Developer ID. It uses a certificate of its own instead, so that every version has
 # the same identity and macOS keeps Full Disk Access across updates. A Developer ID can be used with
-# SPACR_IDENTITY="Developer ID Application: …".
+# SPACR_IDENTITY="Developer ID Application: …". install.sh checks for this certificate, so it has to
+# change along with it.
 #
 # SelfSigned.entitlements turns off library validation. Without an Apple team, macOS can't tell that
 # Sparkle belongs to Spacr and would refuse to load it.

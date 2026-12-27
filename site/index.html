@@ -130,11 +130,17 @@
           <h3>Opening it the first time</h3>
           <p>Spacr is not registered with Apple, so your Mac blocks it once.</p>
           <ol>
-            <li>Open Spacr and close the warning.</li>
+            <li>Open Spacr. In the warning, click Done, not Move to Bin.</li>
             <li>Go to System Settings, then Privacy &amp; Security.</li>
             <li>Scroll down to Spacr and click Open Anyway.</li>
           </ol>
           <p>To include the Trash and iPhone backups, also turn on Full Disk Access for Spacr there.</p>
+          <h3>Or install it from Terminal</h3>
+          <p>This skips the warning.</p>
+          <div class="command">
+            <pre tabindex="0" aria-label="Command that installs Spacr"><code id="command">curl -fsSL https://raw.githubusercontent.com/schnubor/spacr/main/install.sh | sh</code></pre>
+            <button type="button" id="copy" hidden>Copy</button>
+          </div>
         </div>
       </div>
     </section>

@@ -15,7 +15,13 @@ Projects and Worktrees only show up if Spacr finds code projects or worktrees in
 
 Download [Spacr.dmg](https://github.com/schnubor/spacr/releases/latest/download/Spacr.dmg), open it and drag Spacr into Applications. It needs macOS 26 or later.
 
-Spacr is not registered with Apple, so macOS blocks it the first time. Open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+Spacr is not registered with Apple, so macOS blocks it the first time. Open it, click **Done** in the warning (not **Move to Bin**), then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+Or install it from Terminal, which skips the warning:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/schnubor/spacr/main/install.sh | sh
+```
 
 From then on Spacr updates itself. To turn that off, use **Spacr → Update Automatically**.
 
