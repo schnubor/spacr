@@ -11,6 +11,14 @@ A small Mac app that finds what is filling up your disk and clears it out.
 
 Projects and Worktrees only show up if Spacr finds code projects or worktrees in common code folders, such as `~/Code` and `~/Developer`. If your code is somewhere else, turn on **View → Show Developer Sections** and add your folder there.
 
+## Install
+
+Download [Spacr.dmg](https://github.com/schnubor/spacr/releases/latest/download/Spacr.dmg), open it and drag Spacr into Applications. It needs macOS 26 or later.
+
+Spacr is not registered with Apple, so macOS blocks it the first time. Open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+From then on Spacr updates itself. To turn that off, use **Spacr → Update Automatically**.
+
 ## Build
 
 Needs macOS 26 and Xcode 26 or later.
@@ -21,7 +29,15 @@ Scripts/build-app.sh --install  # also copies it to /Applications
 swift test
 ```
 
-The app is signed for your Mac only. macOS ties Full Disk Access to that signature, so you have to grant it again after each build. Set `SPACR_IDENTITY` to a signing identity to avoid that.
+Without a signing key the app is signed for your Mac only. macOS ties Full Disk Access to that signature, so you have to grant it again after each build. `Scripts/setup-signing.sh` creates a key that avoids this, or set `SPACR_IDENTITY` to a signing identity you already have.
+
+## Release
+
+1. Raise both version numbers in `Resources/Info.plist` and describe the changes in `Releases/<version>.md`.
+2. Merge that into `main` and push it.
+3. Run `Scripts/release.sh --publish`. Without `--publish` it only builds the DMG and the update feed into `build/release`. When macOS asks whether `generate_appcast` may use the Sparkle key, choose Always Allow.
+
+Installed copies look for updates once a day. They only accept ones signed with the Sparkle key that `Scripts/setup-signing.sh` created in your keychain. **If you lose that key, they can never be updated again**, so keep a copy: `Scripts/setup-signing.sh --backup FOLDER`.
 
 ## What Spacr will and won't remove
 

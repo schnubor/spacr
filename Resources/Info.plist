@@ -8,12 +8,18 @@
 	<key>CFBundleIdentifier</key><string>app.spacr.Spacr</string>
 	<key>CFBundleName</key><string>Spacr</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>0.1.0</string>
-	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleShortVersionString</key><string>0.2.0</string>
+	<key>CFBundleVersion</key><string>2</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
 	<key>NSDesktopFolderUsageDescription</key><string>Spacr looks for large files here.</string>
 	<key>NSDocumentsFolderUsageDescription</key><string>Spacr looks for large files here.</string>
 	<key>NSDownloadsFolderUsageDescription</key><string>Spacr looks for old downloads and large files here.</string>
+	<key>SUFeedURL</key><string>https://github.com/schnubor/spacr/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key><string>mby8Y+4oJxoiBh4MkLmfYft0uGkPSiNSDTICBuDR3W4=</string>
+	<key>SUEnableAutomaticChecks</key><true/>
+	<key>SUAutomaticallyUpdate</key><true/>
+	<key>SUVerifyUpdateBeforeExtraction</key><true/>
+	<key>SURequireSignedFeed</key><true/>
 </dict>
 </plist>

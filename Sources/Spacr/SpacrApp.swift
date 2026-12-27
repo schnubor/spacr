@@ -15,6 +15,7 @@ struct SpacrApp: App {
         .defaultSize(width: 980, height: 680)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) { UpdateCommands(updates: model.updates) }
             CommandGroup(after: .toolbar) {
                 ForEach(model.sections) { section in
                     Button(section.title) { model.section = section }

@@ -33,6 +33,9 @@ final class AppModel {
     let apps: AppsModel
     let growth: GrowthModel
 
+    /// Set last in `init`, because updates wait for a removal to finish.
+    private(set) var updates: Updates!
+
     let home: URL
     private let remover: Remover
     private var removalTask: Task<RemovalReport, Never>?
@@ -72,6 +75,7 @@ final class AppModel {
         largeFiles = LargeFilesModel(home: home)
         apps = AppsModel(home: home, appFolders: appFolders)
         growth = GrowthModel(home: home, outsideFolders: override == nil ? FolderScanner.commonOutsideFolders : [])
+        updates = Updates(isEnabled: override == nil) { [weak self] in self?.removal != nil }
         refreshStatus()
     }
 
