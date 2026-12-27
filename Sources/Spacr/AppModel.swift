@@ -24,6 +24,7 @@ final class AppModel {
     let worktrees: WorktreesModel
     let largeFiles: LargeFilesModel
     let apps: AppsModel
+    let growth: GrowthModel
 
     let home: URL
     private let remover: Remover
@@ -57,6 +58,7 @@ final class AppModel {
         worktrees = WorktreesModel(home: home)
         largeFiles = LargeFilesModel(home: home)
         apps = AppsModel(home: home, appFolders: appFolders)
+        growth = GrowthModel(home: home, outsideFolders: override == nil ? FolderScanner.commonOutsideFolders : [])
         refreshStatus()
     }
 
@@ -363,4 +365,78 @@ final class AppsModel {
     }
 
     func forget(_ ids: Set<String>) { apps.removeAll { ids.contains($0.id) } }
+}
+
+@MainActor @Observable
+final class GrowthModel {
+    private(set) var isScanning = false
+    private(set) var filesSeen = 0
+    /// When snapshots were taken, newest first.
+    private(set) var dates: [Date] = []
+    private(set) var result: Growth?
+    /// The snapshot the newest one is compared with.
+    var baseline: Date?
+    var failedToSave = false
+
+    private let home: URL
+    private let outsideFolders: [String]
+    private let store: SnapshotStore
+    private var task: Task<FolderSnapshot?, Never>?
+    /// From the newest snapshot, to estimate how long a scan takes.
+    private var expectedFiles: Int?
+
+    init(home: URL, outsideFolders: [String]) {
+        self.home = home
+        self.outsideFolders = outsideFolders
+        store = SnapshotStore(folder: home.appending(path: "Library/Application Support/Spacr/Snapshots"))
+    }
+
+    var fraction: Double? { expectedFiles.map { min(1, Double(filesSeen) / Double(max(1, $0))) } }
+
+    func load() async {
+        guard dates.isEmpty else { return }
+        dates = store.dates()
+        baseline = dates.first.flatMap { Growth.defaultBaseline(for: $0, in: dates) }
+        await compare()
+    }
+
+    func scan(hasFullDiskAccess: Bool) async {
+        guard !isScanning else { return }
+        isScanning = true
+        filesSeen = 0
+        defer { isScanning = false }
+        let scanner = FolderScanner(home: home, outsideFolders: outsideFolders, hasFullDiskAccess: hasFullDiskAccess)
+        let task = Task {
+            await scanner.scan { files in
+                // Updates can arrive out of order.
+                Task { @MainActor in self.filesSeen = max(self.filesSeen, files) }
+            }
+        }
+        self.task = task
+        guard let snapshot = await task.value else { return }
+        do { try store.save(snapshot) } catch {
+            failedToSave = true
+            return
+        }
+        dates = store.dates()
+        baseline = Growth.defaultBaseline(for: snapshot.date, in: dates)
+        await compare()
+    }
+
+    /// Nothing is saved, because half a scan can't be compared with anything.
+    func stop() { task?.cancel() }
+
+    func compare() async {
+        guard let latest = dates.first else { return }
+        let store = store, baseline = baseline
+        let (files, growth) = await Task.detached { () -> (Int?, Growth?) in
+            guard let new = try? store.load(latest) else { return (nil, nil) }
+            guard let baseline, let old = try? store.load(baseline) else { return (new.fileCount, nil) }
+            return (new.fileCount, Growth(from: old, to: new))
+        }.value
+        // The choice may have changed while this was loading.
+        guard baseline == self.baseline, latest == dates.first else { return }
+        expectedFiles = files
+        withAnimation(.snappy) { result = growth }
+    }
 }

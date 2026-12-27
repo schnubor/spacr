@@ -7,6 +7,7 @@ A small Mac app that finds what is filling up your disk and clears it out.
 - **Worktrees**: old Git worktrees, such as the ones coding agents leave behind
 - **Large Files**: files over 100 MB in your own folders
 - **Apps**: uninstalls apps together with the files they leave behind
+- **What Grew**: remembers how big your folders are at each scan and shows which ones grew since
 
 ## Build
 
@@ -29,6 +30,13 @@ The app is signed for your Mac only. macOS ties Full Disk Access to that signatu
 - Simulator system versions are removed through Xcode's `simctl`, and only while none of their simulators is running.
 - A worktree is only removed if nothing is lost with it. Spacr checks again right before removing, and keeps it if it has uncommitted changes, commits on no branch, another worktree or repository inside, a merge or rebase in progress, submodules, a lock, or a program running in it. Branches always stay. Files that Git ignores, such as `.env`, are listed first, because deleting the worktree deletes them too.
 - Sizes are what you get back. Data shared with other copies (hard links and APFS clones, as pnpm, bun and uv create) is left out.
+
+## How What Grew works
+
+- A scan covers your whole home folder, plus places like `/Applications`, `/Library` and temporary files, and can take a few minutes. It only reads, and a scan you stop is not saved.
+- Snapshots stay on your Mac, in `~/Library/Application Support/Spacr/Snapshots`. They hold folder names and sizes. Spacr keeps the last one of each day, and all from the latest day.
+- Space shared between copies is split between them, so a new `node_modules` cloned from the pnpm store does not look like growth.
+- A folder that only one of two scans could look into is left out of the comparison.
 
 ## Try it without risk
 

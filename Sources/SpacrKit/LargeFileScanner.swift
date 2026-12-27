@@ -8,7 +8,7 @@ public struct LargeFileScanner: Sendable {
     public static let defaultThreshold: Int64 = 100_000_000
 
     private static let skippedFolders: Set<String> = ["node_modules", "Pods"]
-    private static let packageExtensions: Set<String> = [
+    static let packageExtensions: Set<String> = [
         "app", "photoslibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle", "aplibrary", "bundle",
         "framework", "xcframework", "xcodeproj", "xcworkspace", "xcarchive", "playground", "logicx", "band",
         "sparsebundle", "pvm", "utm", "vmwarevm", "rtfd", "pages", "numbers", "key", "plugin", "kext", "cxbottle",

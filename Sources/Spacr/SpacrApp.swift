@@ -27,7 +27,7 @@ struct SpacrApp: App {
 }
 
 enum Section: String, CaseIterable, Identifiable {
-    case cleanup, projects, worktrees, largeFiles, apps
+    case cleanup, projects, worktrees, largeFiles, apps, growth
 
     var id: Self { self }
 
@@ -38,6 +38,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .worktrees: "Worktrees"
         case .largeFiles: "Large Files"
         case .apps: "Apps"
+        case .growth: "What Grew"
         }
     }
 
@@ -48,6 +49,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .worktrees: "arrow.triangle.branch"
         case .largeFiles: "doc"
         case .apps: "square.grid.2x2"
+        case .growth: "chart.line.uptrend.xyaxis"
         }
     }
 }
@@ -70,6 +72,7 @@ struct ContentView: View {
             case .worktrees: WorktreesView()
             case .largeFiles: LargeFilesView()
             case .apps: AppsView()
+            case .growth: GrowthView()
             }
         }
         .sheet(item: $model.report) { ReportSheet(report: $0) }
