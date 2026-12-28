@@ -265,6 +265,7 @@ private struct AddFolder: ViewModifier {
 struct ReportSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var offersMenuBar = false
     var report: AppModel.Report
 
     var body: some View {
@@ -300,6 +301,7 @@ struct ReportSheet: View {
                     }
                 }
             }
+            if offersMenuBar { MenuBarOffer() }
             HStack {
                 if !result.trashed.isEmpty {
                     Button("Open Trash") { NSWorkspace.shared.open(model.home.appending(path: ".Trash")) }
@@ -311,6 +313,11 @@ struct ReportSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(24)
         .frame(width: 420)
+        .onAppear {
+            guard !result.removedIDs.isEmpty, !model.menuBar.isShown, !model.menuBar.wasOffered else { return }
+            offersMenuBar = true
+            model.menuBar.markAsOffered()
+        }
     }
 
     private var headline: String {

@@ -8,6 +8,7 @@ A small Mac app that finds what is filling up your disk and clears it out.
 - **Large Files**: files over 100 MB in your own folders
 - **Apps**: uninstalls apps together with the files they leave behind
 - **What Grew**: remembers how big your folders are at each scan and shows which ones grew since
+- **Menu bar** (off by default): shows free space, warns you when it runs low and scans for What Grew once a day
 
 Projects and Worktrees only show up if Spacr finds code projects or worktrees in common code folders, such as `~/Code` and `~/Developer`. If your code is somewhere else, turn on **View → Show Developer Sections** and add your folder there.
 
@@ -61,6 +62,15 @@ Installed copies look for updates once a day. They only accept ones signed with 
 - Snapshots stay on your Mac, in `~/Library/Application Support/Spacr/Snapshots`. They hold folder names and sizes. Spacr keeps the last one of each day, and all from the latest day.
 - Space shared between copies is split between them, so a new `node_modules` cloned from the pnpm store does not look like growth.
 - A folder that only one of two scans could look into is left out of the comparison.
+
+## In the menu bar
+
+Turn it on in **Spacr → Settings**. Spacr then opens at login and keeps running when you close its window.
+
+- It checks free space once a minute and warns you once when there is less than 20 GB, or another limit you choose. It warns again only after there was clearly more in between.
+- The daily scan runs while your Mac is plugged in, on two threads and at low priority. It starts after your first scan in What Grew, or once Spacr has Full Disk Access, so macOS never asks for permission out of nowhere.
+- Nothing is ever removed from there. Clean Up opens the app.
+- Updates restart Spacr by themselves while none of its windows is open.
 
 ## Try it without risk
 

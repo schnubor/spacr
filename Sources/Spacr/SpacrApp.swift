@@ -3,9 +3,11 @@ import SwiftUI
 
 @main
 struct SpacrApp: App {
-    @State private var model = AppModel()
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
+        @Bindable var model = delegate.model
+        @Bindable var menuBar = delegate.model.menuBar
         Window("Spacr", id: "main") {
             ContentView()
                 .environment(model)
@@ -28,7 +30,42 @@ struct SpacrApp: App {
                 Divider()
             }
         }
+
+        MenuBarExtra(isInserted: $menuBar.isShown) {
+            MenuBarPanel().environment(model).tint(.accent)
+        } label: {
+            MenuBarLabel(model: model)
+        }
+        .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView().environment(model).tint(.accent)
+        }
     }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = AppModel()
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        model.menuBar.listenForNotifications()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let menuBar = model.menuBar!
+        if menuBar.startsHidden() {
+            for window in NSApp.windows where window.canBecomeMain { window.close() }
+            menuBar.updateDockIcon()
+        }
+        menuBar.start()
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { _ in
+            // It still counts as open until it has closed.
+            Task { @MainActor in menuBar.updateDockIcon() }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !model.menuBar.isShown }
 }
 
 enum Section: String, CaseIterable, Identifiable {
@@ -73,6 +110,7 @@ enum Section: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var model = model
@@ -99,5 +137,6 @@ struct ContentView: View {
             Task { await model.lookForCode() }
         }
         .task { await model.lookForCode() }
+        .onAppear { model.menuBar.openWindow = { openWindow(id: "main") } }
     }
 }

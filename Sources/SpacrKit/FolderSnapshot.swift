@@ -53,11 +53,13 @@ public struct FolderScanner: Sendable {
     private let home: URL
     private let outsideFolders: [String]
     private let hasFullDiskAccess: Bool
+    private let inBackground: Bool
 
-    public init(home: URL, outsideFolders: [String] = [], hasFullDiskAccess: Bool) {
+    public init(home: URL, outsideFolders: [String] = [], hasFullDiskAccess: Bool, inBackground: Bool = false) {
         self.home = home
         self.outsideFolders = outsideFolders
         self.hasFullDiskAccess = hasFullDiskAccess
+        self.inBackground = inBackground
     }
 
     /// Takes minutes on a full disk. Returns nil if it was cancelled, because half a snapshot
@@ -75,7 +77,7 @@ public struct FolderScanner: Sendable {
         }
         let state = Mutex(initial)
 
-        await FileWalker<Place>().walk(roots) { node, result in
+        await FileWalker<Place>(inBackground: inBackground).walk(roots) { node, result in
             let place = node.context
             let entries: [FileEntry]
             switch result {

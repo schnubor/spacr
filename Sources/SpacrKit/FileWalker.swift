@@ -12,17 +12,21 @@ struct FileWalker<Context: Sendable>: Sendable {
 
     typealias Visitor = @Sendable (Node, Result<[FileEntry], ReadError>) -> [Node]
 
+    /// Slower, but hardly noticeable while you work.
+    var inBackground = false
+
     /// Leaves some cores for the rest of the Mac.
-    static var workerCount: Int { max(2, min(8, ProcessInfo.processInfo.activeProcessorCount - 4)) }
+    private var workerCount: Int { inBackground ? 2 : max(2, min(8, ProcessInfo.processInfo.activeProcessorCount - 4)) }
 
     func walk(_ roots: [Node], visit: @escaping Visitor) async {
         let queue = WorkQueue(roots)
+        let workerCount = workerCount
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 // The walk blocks its threads, so it stays off Swift's cooperative pool.
-                DispatchQueue.global(qos: .userInitiated).async {
+                DispatchQueue.global(qos: inBackground ? .utility : .userInitiated).async {
                     _ = Self.neverDownloadCloudFiles
-                    DispatchQueue.concurrentPerform(iterations: Self.workerCount) { _ in
+                    DispatchQueue.concurrentPerform(iterations: workerCount) { _ in
                         let reader = DirectoryReader()
                         while let node = queue.next() {
                             queue.finish(adding: visit(node, reader.read(node.path)))

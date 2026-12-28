@@ -18,8 +18,12 @@ final class Updates {
     private var observation: NSKeyValueObservation?
 
     /// - Parameter isBusy: While true, an update waits before it restarts the app.
-    init(isEnabled: Bool, isBusy: @escaping @MainActor () -> Bool) {
-        delegate = Delegate(isBusy: isBusy)
+    /// - Parameter installLater: Gets what installs a downloaded update. Returns false to leave it until Spacr quits.
+    init(
+        isEnabled: Bool, isBusy: @escaping @MainActor () -> Bool,
+        installLater: @escaping @MainActor (_ install: @escaping () -> Void) -> Bool
+    ) {
+        delegate = Delegate(isBusy: isBusy, installLater: installLater)
         // There is nothing to update when running straight from `swift run`.
         guard isEnabled, Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else {
             controller = nil
@@ -42,7 +46,17 @@ final class Updates {
 
     private final class Delegate: NSObject, SPUUpdaterDelegate {
         private let isBusy: @MainActor () -> Bool
-        init(isBusy: @escaping @MainActor () -> Bool) { self.isBusy = isBusy }
+        private let installLater: @MainActor (@escaping () -> Void) -> Bool
+
+        init(isBusy: @escaping @MainActor () -> Bool, installLater: @escaping @MainActor (@escaping () -> Void) -> Bool) {
+            self.isBusy = isBusy
+            self.installLater = installLater
+        }
+
+        func updater(
+            _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
+            immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
+        ) -> Bool { installLater(immediateInstallHandler) }
 
         /// Restarting in the middle of a removal would leave it half done.
         func updater(

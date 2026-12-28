@@ -149,7 +149,7 @@ private struct ChangeRow: View {
             Image(nsImage: change.size > 0 ? NSWorkspace.shared.icon(forFile: url.plainPath) : NSWorkspace.shared.icon(for: .folder))
                 .resizable().frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).lineLimit(1).truncationMode(.middle)
+                Text(change.title).font(.headline).lineLimit(1).truncationMode(.middle)
                 Text(change.path.isEmpty ? "Each too small to list" : url.deletingLastPathComponent().abbreviated(home: home))
                     .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
@@ -171,15 +171,17 @@ private struct ChangeRow: View {
         .padding(.vertical, 6)
         .help(url.abbreviated(home: home))
     }
+}
 
-    private var title: String {
-        if change.path.isEmpty { return "Many small changes" }
-        let name = (change.path as NSString).lastPathComponent
-        return change.isRemainder ? "Other things in \(name)" : name
+extension Growth.Change {
+    var title: String {
+        if path.isEmpty { return "Many small changes" }
+        let name = (path as NSString).lastPathComponent
+        return isRemainder ? "Other things in \(name)" : name
     }
 }
 
-private extension Int64 {
+extension Int64 {
     /// "+1.2 GB", "−300 MB"
     var signedBytes: String { (self > 0 ? "+" : self < 0 ? "−" : "") + Int64(magnitude).bytes }
 }

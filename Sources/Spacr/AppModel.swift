@@ -33,8 +33,10 @@ final class AppModel {
     let apps: AppsModel
     let growth: GrowthModel
 
-    /// Set last in `init`, because updates wait for a removal to finish.
+    /// Both are set last in `init`, because they need the rest.
     private(set) var updates: Updates!
+
+    private(set) var menuBar: MenuBar!
 
     let home: URL
     private let remover: Remover
@@ -75,7 +77,15 @@ final class AppModel {
         largeFiles = LargeFilesModel(home: home)
         apps = AppsModel(home: home, appFolders: appFolders)
         growth = GrowthModel(home: home, outsideFolders: override == nil ? FolderScanner.commonOutsideFolders : [])
-        updates = Updates(isEnabled: override == nil) { [weak self] in self?.removal != nil }
+        menuBar = MenuBar(model: self, defaults: defaults)
+        updates = Updates(
+            isEnabled: override == nil,
+            isBusy: { [weak self] in self?.removal != nil },
+            installLater: { [weak self] install in
+                guard let menuBar = self?.menuBar, menuBar.isShown else { return false }
+                menuBar.pendingUpdate = install
+                return true
+            })
         refreshStatus()
     }
 
@@ -459,12 +469,14 @@ final class GrowthModel {
         await compare()
     }
 
-    func scan(hasFullDiskAccess: Bool) async {
+    /// - Parameter inBackground: Takes longer, but leaves the Mac alone, and fails without a message.
+    func scan(hasFullDiskAccess: Bool, inBackground: Bool = false) async {
         guard !isScanning else { return }
         isScanning = true
         filesSeen = 0
         defer { isScanning = false }
-        let scanner = FolderScanner(home: home, outsideFolders: outsideFolders, hasFullDiskAccess: hasFullDiskAccess)
+        let scanner = FolderScanner(home: home, outsideFolders: outsideFolders, hasFullDiskAccess: hasFullDiskAccess,
+            inBackground: inBackground)
         let task = Task {
             await scanner.scan { files in
                 // Updates can arrive out of order.
@@ -474,7 +486,7 @@ final class GrowthModel {
         self.task = task
         guard let snapshot = await task.value else { return }
         do { try store.save(snapshot) } catch {
-            failedToSave = true
+            failedToSave = !inBackground
             return
         }
         dates = store.dates()
