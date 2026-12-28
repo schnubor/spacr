@@ -9,20 +9,21 @@
   <meta property="og:description" content="A small Mac app that finds what is filling up your disk and clears it out.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Spacr">
-  <meta property="og:url" content="https://spacr-kappa.vercel.app/">
-  <meta property="og:image" content="https://spacr-kappa.vercel.app/images/share.png">
+  <meta property="og:url" content="https://spacr.chko.org/">
+  <meta property="og:image" content="https://spacr.chko.org/images/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Get your space back. A disk drawn as blocks, with the orange ones pulled out.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="https://spacr-kappa.vercel.app/">
+  <link rel="canonical" href="https://spacr.chko.org/">
   <meta name="theme-color" content="#ececea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1b1b1c" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="images/icon.png">
   <link rel="apple-touch-icon" href="images/icon.png">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <link rel="modulepreload" href="torph.js">
+  <script src="script.js" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,7 +41,10 @@
       <h1>Get your <br>space back.</h1>
       <div class="intro">
         <p>Spacr is a small Mac app that finds what is filling up your disk and clears it out. Nothing is removed until you say so.</p>
-        <a class="button" href="#get">Get Spacr</a>
+        <div class="start">
+          <a class="button" href="#get">Get Spacr</a>
+          <p>Free, for macOS 26 or later</p>
+        </div>
       </div>
 
       <!-- An example disk. Orange slabs can be pulled out, dark ones stay. --gb sets the width. -->
@@ -58,7 +62,7 @@
       </div>
       <div class="readout">
         <p class="amount"><strong><span id="free">35</span> GB</strong> free of 245 GB</p>
-        <p id="note" role="status">An example disk. Pull out the orange blocks.</p>
+        <p id="note" role="status"><span>An example disk. Pull out the orange blocks.</span></p>
       </div>
     </section>
 
@@ -106,7 +110,7 @@
         <p>It’s off until you turn it on in Spacr’s settings.</p>
       </div>
       <!-- Drawn after MenuBarViews.swift, with the folders from the What Grew screen. -->
-      <div class="desktop" role="img" aria-label="Spacr in the menu bar, orange because only 18 GB are free. Its menu shows 18.4 GB free of 245 GB, 20.56 GB more since December 21, and the three folders that grew most.">
+      <div class="desktop" role="img" aria-label="Spacr in the menu bar, orange because only 18 GB are free. Its menu shows 18.4 GB free of 245 GB, 20.56 GB more since December 21, and the three folders that grew most. A notification says: Only 18.4 GB left on your disk. See what Spacr can clear out.">
         <div class="menubar">
           <span class="item"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 4.6h8v5.9a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 10.5z" fill="currentColor"/></svg>18 GB</span>
           <span>Sun Dec 27</span>
@@ -130,6 +134,10 @@
           <hr>
           <p>Quit Spacr</p>
         </div>
+        <div class="notice">
+          <img src="images/icon.png" width="40" height="40" alt="">
+          <p><b>Only 18.4 GB left on your disk</b> See what Spacr can clear out.</p>
+        </div>
       </div>
     </section>
 
@@ -152,10 +160,10 @@
       <div class="wrap">
         <h2>What it won’t do</h2>
         <ul>
-          <li><h3>Delete your personal files</h3><p>Downloads, large files, backups and apps only ever go to the Trash. You empty it when you are ready.</p></li>
-          <li><h3>Touch protected places</h3><p>SSH keys, keychains, Mail, iCloud Drive and photo libraries are off limits, and so is everything outside your home folder and Applications.</p></li>
-          <li><h3>Preselect caches of open apps</h3><p>They are listed but not selected, because an app that is running may still need them.</p></li>
-          <li><h3>Delete from the pnpm store</h3><p>Projects can link straight into it, so Spacr lets pnpm clean up its own store.</p></li>
+          <li><h3>Never deletes your personal files</h3><p>Downloads, large files, backups and apps only ever go to the Trash. You empty it when you are ready.</p></li>
+          <li><h3>Never touches protected places</h3><p>SSH keys, keychains, Mail, iCloud Drive and photo libraries are off limits, and so is everything outside your home folder and Applications.</p></li>
+          <li><h3>Never preselects caches of open apps</h3><p>They are listed but not selected, because an app that is running may still need them.</p></li>
+          <li><h3>Never deletes from the pnpm store</h3><p>Projects can link straight into it, so Spacr lets pnpm clean up its own store.</p></li>
         </ul>
         <p class="aside">The sizes you see are what you get back. Data shared with other copies is left out.</p>
       </div>
@@ -166,14 +174,15 @@
         <div>
           <h2>Get Spacr</h2>
           <p>Free, for macOS 26 or later. Drag it into Applications, and it keeps itself up to date from there.</p>
-          <a class="button dark" href="https://github.com/schnubor/spacr/releases/latest/download/Spacr.dmg">Download for Mac</a>
+          <a class="button dark" id="download" href="https://github.com/schnubor/spacr/releases/latest/download/Spacr.dmg">Download for Mac</a>
+          <button class="button dark" id="send" type="button" hidden>Send link to your Mac</button>
           <p class="source">Or <a href="https://github.com/schnubor/spacr#build">build it yourself</a>.</p>
         </div>
         <div class="first-open">
           <h3>Opening it the first time</h3>
           <p>Spacr is not registered with Apple, so your Mac blocks it once.</p>
           <ol>
-            <li>Open Spacr. In the warning, click Done, not Move to Bin.</li>
+            <li>Open Spacr. In the warning, click Done, not Move to Trash.</li>
             <li>Go to System Settings, then Privacy &amp; Security.</li>
             <li>Scroll down to Spacr and click Open Anyway.</li>
           </ol>
@@ -181,7 +190,7 @@
           <h3>Or install it from Terminal</h3>
           <p>This skips the warning.</p>
           <div class="command">
-            <pre tabindex="0" aria-label="Command that installs Spacr"><code id="command">curl -fsSL https://raw.githubusercontent.com/schnubor/spacr/main/install.sh | sh</code></pre>
+            <pre><code id="command">curl -fsSL https://raw.githubusercontent.com/schnubor/spacr/main/install.sh | sh</code></pre>
             <button type="button" id="copy" hidden>Copy</button>
           </div>
         </div>
