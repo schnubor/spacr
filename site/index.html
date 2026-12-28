@@ -58,7 +58,7 @@
         <button class="slab out-ok" style="--gb:17" data-gb="17" aria-pressed="false"><b>Old worktrees</b><span>17 GB</span></button>
         <button class="slab" style="--gb:32" data-why="iCloud Drive stays. It is on Spacr’s list of protected places."><b>iCloud Drive</b><span>32 GB</span></button>
         <button class="slab out-ok" style="--gb:18" data-gb="18" aria-pressed="false"><b>iPhone backup</b><span>18 GB</span></button>
-        <div class="free" style="--gb:35" aria-hidden="true"></div>
+        <div class="free" style="--gb:35" aria-hidden="true"><b>Free</b></div>
       </div>
       <div class="readout">
         <p class="amount"><strong><span id="free">35</span> GB</strong> free of 245 GB</p>
@@ -174,8 +174,8 @@
         <div>
           <h2>Get Spacr</h2>
           <p>Free, for macOS 26 or later. Drag it into Applications, and it keeps itself up to date from there.</p>
-          <a class="button dark" id="download" href="https://github.com/schnubor/spacr/releases/latest/download/Spacr.dmg">Download for Mac</a>
-          <button class="button dark" id="send" type="button" hidden>Send link to your Mac</button>
+          <a class="button dark" id="download" href="https://github.com/schnubor/spacr/releases/latest/download/Spacr.dmg"><span>Download for Mac</span></a>
+          <button class="button dark" id="send" type="button" hidden><span>Send link to your Mac</span></button>
           <p class="source">Or <a href="https://github.com/schnubor/spacr#build">build it yourself</a>.</p>
         </div>
         <div class="first-open">
@@ -191,19 +191,24 @@
           <p>This skips the warning.</p>
           <div class="command">
             <pre><code id="command">curl -fsSL https://raw.githubusercontent.com/schnubor/spacr/main/install.sh | sh</code></pre>
-            <button type="button" id="copy" hidden>Copy</button>
+            <button type="button" id="copy" hidden><span>Copy</span></button>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="wrap">
-    <p>Made by <a href="https://chko.org">chko.org</a></p>
-    <nav aria-label="Links">
-      <a href="https://ko-fi.com/H4S12D423R">Support Spacr on Ko-fi</a>
-      <a href="https://github.com/schnubor/spacr">GitHub</a>
-    </nav>
+  <footer>
+    <div class="wrap">
+      <h2>Got some space back?</h2>
+      <p>Spacr is free. If it helped, a coffee is a nice way to say thanks.</p>
+      <nav class="shelf" aria-label="Links">
+        <a href="https://chko.org">Made by chko.org</a>
+        <a class="coffee" href="https://ko-fi.com/H4S12D423R"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.75 2.75 0 0 1 0 5.5H17M8.5 3v2.5M12.5 3v2.5"/></svg>Support Spacr on Ko-fi</a>
+        <a href="https://github.com/schnubor/spacr">GitHub</a>
+        <span aria-hidden="true"></span>
+      </nav>
+    </div>
   </footer>
 </body>
 </html>
