@@ -8,6 +8,14 @@
   <meta property="og:title" content="Spacr: get your disk space back">
   <meta property="og:description" content="A small Mac app that finds what is filling up your disk and clears it out.">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Spacr">
+  <meta property="og:url" content="https://spacr-kappa.vercel.app/">
+  <meta property="og:image" content="https://spacr-kappa.vercel.app/images/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Get your space back. A disk drawn as blocks, with the orange ones pulled out.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://spacr-kappa.vercel.app/">
   <meta name="theme-color" content="#ececea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1b1b1c" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="images/icon.png">
@@ -90,6 +98,41 @@
       </picture>
     </section>
 
+    <section class="wrap split">
+      <div class="words">
+        <h2>Know before it’s full</h2>
+        <p>Spacr can sit in your menu bar and show your free space. It warns you once when there is less than 20 GB, or another limit you choose.</p>
+        <p>It can also scan once a day while your Mac is plugged in, so you can always see what grew. It never removes anything on its own.</p>
+        <p>It’s off until you turn it on in Spacr’s settings.</p>
+      </div>
+      <!-- Drawn after MenuBarViews.swift, with the folders from the What Grew screen. -->
+      <div class="desktop" role="img" aria-label="Spacr in the menu bar, orange because only 18 GB are free. Its menu shows 18.4 GB free of 245 GB, 20.56 GB more since December 21, and the three folders that grew most.">
+        <div class="menubar">
+          <span class="item"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 4.6h8v5.9a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 10.5z" fill="currentColor"/></svg>18 GB</span>
+          <span>Sun Dec 27</span>
+          <span>9:41</span>
+        </div>
+        <div class="panel">
+          <p><strong>18.4 GB</strong> free of 245 GB</p>
+          <div class="bar"></div>
+          <hr>
+          <dl>
+            <div><dt>Since Dec 21</dt><dd>+20.56 GB</dd></div>
+            <div><dt>data</dt><dd>+11.6 GB</dd></div>
+            <div><dt>huggingface</dt><dd>+6.4 GB</dd></div>
+            <div><dt>Screen Recordings</dt><dd>+5.35 GB</dd></div>
+          </dl>
+          <p>See What Grew…</p>
+          <hr>
+          <p>Clean Up…</p>
+          <p>Open Spacr</p>
+          <p>Settings…</p>
+          <hr>
+          <p>Quit Spacr</p>
+        </div>
+      </div>
+    </section>
+
     <section class="wrap more" aria-label="More in Spacr">
       <div>
         <h3>Projects</h3>
@@ -147,8 +190,11 @@
   </main>
 
   <footer class="wrap">
-    <p>Spacr</p>
-    <a href="https://github.com/schnubor/spacr">GitHub</a>
+    <p>Made by <a href="https://chko.org">chko.org</a></p>
+    <nav aria-label="Links">
+      <a href="https://ko-fi.com/H4S12D423R">Support Spacr on Ko-fi</a>
+      <a href="https://github.com/schnubor/spacr">GitHub</a>
+    </nav>
   </footer>
 </body>
 </html>
